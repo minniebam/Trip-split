@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>TripMate</title>
+
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+
+  <div class="auth-container">
+    <div class="auth-card">
+
+      <div class="logo">✈️</div>
+
+      <h1>TripMate</h1>
+      <p class="subtitle">ตัวช่วยจัดการค่าใช้จ่ายในทุกทริป บันทึกรายการ หารค่าใช้จ่าย และสรุปว่าใครต้องจ่ายเท่าไหร่ได้ในที่เดียว</p>
+
+      <!-- SIGN IN -->
+      <div id="loginForm">
+
+        <h2>Welcome back</h2>
+
+        <label>Email</label>
+        <input
+          type="email"
+          id="loginEmail"
+          placeholder="name@example.com"
+        >
+
+        <label>Password</label>
+        <input
+          type="password"
+          id="loginPassword"
+          placeholder="Enter your password"
+        >
+
+        <button class="primary-btn" onclick="signIn()">
+          Sign In
+        </button>
+
+        <p class="switch-text">
+          Don't have an account?
+          <button class="text-btn" onclick="showSignUp()">
+            Create Account
+          </button>
+        </p>
+
+      </div>
+
+
+      <!-- SIGN UP -->
+      <div id="signupForm" class="hidden">
+
+        <h2>Create your account</h2>
+
+        <label>Email</label>
+        <input
+          type="email"
+          id="signupEmail"
+          placeholder="name@example.com"
+        >
+
+        <label>Password</label>
+        <input
+          type="password"
+          id="signupPassword"
+          placeholder="Minimum 6 characters"
+        >
+
+        <label>Confirm Password</label>
+        <input
+          type="password"
+          id="signupConfirmPassword"
+          placeholder="Enter password again"
+        >
+
+        <button class="primary-btn" onclick="signUp()">
+          Create Account
+        </button>
+
+        <p class="switch-text">
+          Already have an account?
+          <button class="text-btn" onclick="showLogin()">
+            Sign In
+          </button>
+        </p>
+
+      </div>
+
+      <p id="authMessage"></p>
+
+    </div>
+  </div>
+
+  <!-- =============================
+     MAIN APP
+============================= -->
+<div id="mainApp" class="hidden">
+
+  <header class="app-header">
+    <div>
+      <h2>✈️ TripMate</h2>
+      <p id="userEmail"></p>
+    </div>
+
+    <button class="logout-btn" onclick="signOut()">
+      Logout
+    </button>
+  </header>
+
+  <main class="app-content">
+
+    <section class="welcome-section">
+      <h1>ทริปของฉัน</h1>
+      <p>จัดการค่าใช้จ่ายทุกทริปได้ในที่เดียว</p>
+    </section>
+
+    <button class="create-trip-btn" onclick="showCreateTrip()">
+        + สร้างทริปใหม่
+    </button>
+
+
+    <div id="tripList">
+
+      <div class="empty-state">
+        <div class="empty-icon">🌴</div>
+
+        <h3>ยังไม่มีทริป</h3>
+
+        <p>
+          สร้างทริปแรก แล้วเริ่มหารค่าใช้จ่ายกับเพื่อนกันเลย
+        </p>
+      </div>
+
+    </div>
+
+  </main>
+
+  </div>
+<!-- END MAIN APP -->
+
+  <!-- =============================
+     TRIP DETAIL
+============================= -->
+<div id="tripDetail" class="hidden">
+
+  <header class="app-header">
+    <div>
+      <h2>✈️ TripMate</h2>
+    </div>
+
+    <button class="logout-btn" onclick="signOut()">
+      Logout
+    </button>
+  </header>
+
+  <main class="trip-detail-content">
+
+    <div id="tripLoadingState" class="trip-loading-state hidden">
+      <div class="trip-loading-spinner"></div>
+
+      <h3>กำลังโหลดทริป...</h3>
+      <p>กำลังเตรียมข้อมูลค่าใช้จ่ายและสมาชิก</p>
+
+    </div>
+
+    <div id="tripDetailContent">
+
+    <button class="back-btn" onclick="backToTrips()">
+      ← กลับไปทริปของฉัน
+    </button>
+
+    <!-- Trip Header -->
+    <section class="trip-detail-header">
+
+      <div class="trip-detail-icon">✈️</div>
+
+      <div>
+        <h1 id="detailTripName">Loading...</h1>
+
+        <p id="detailTripDate"></p>
+
+        <span
+          id="detailTripCurrency"
+          class="currency-badge"
+        ></span>
+      </div>
+
+      <div class="trip-actions">
+
+        <button
+          type="button"
+          class="edit-trip-btn"
+          onclick="openEditTrip()"
+        >
+          ✏️ แก้ไขทริป
+        </button>
+
+        <button
+          type="button"
+          class="delete-trip-btn"
+          onclick="openDeleteTrip()"
+        >
+          🗑 ลบทริป
+        </button>
+
+      </div>
+
+    </section>
+
+    <!-- Summary -->
+    <section class="summary-grid">
+
+      <div class="summary-card">
+        <span>💰</span>
+        <div>
+          <p>ค่าใช้จ่ายทั้งหมด</p>
+          <h3 id="totalExpense">0 บาท</h3>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <span>👥</span>
+        <div>
+          <p>สมาชิก</p>
+          <h3 id="memberCount">0 คน</h3>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <span>🧾</span>
+        <div>
+          <p>รายการค่าใช้จ่าย</p>
+          <h3 id="expenseCount">0 รายการ</h3>
+        </div>
+      </div>
+
+      <div class="summary-card settlement-summary-card">
+  <span>💸</span>
+
+  <div>
+    <p>ยอดที่ต้องเคลียร์</p>
+
+    <h3 id="pendingSettlementAmount">
+      0.00 บาท
+    </h3>
+
+    <small id="pendingSettlementCount">
+      0 รายการ
+    </small>
+  </div>
+</div>
+
+    </section>
+
+    <!-- EXPENSE CATEGORY BREAKDOWN -->
+<section class="dashboard-section">
+
+  <div class="dashboard-section-header">
+    <div>
+      <h2>📊 ค่าใช้จ่ายตามหมวดหมู่</h2>
+      <p>ดูว่างบของทริปถูกใช้ไปกับอะไรบ้าง</p>
+    </div>
+  </div>
+
+  <div id="categoryBreakdown">
+
+    <div class="section-empty">
+      <div>📊</div>
+      <h3>ยังไม่มีข้อมูล</h3>
+      <p>
+        Breakdown จะแสดงเมื่อมีค่าใช้จ่าย
+      </p>
+    </div>
+
+  </div>
+
+</section>
+
+    <!-- Members -->
+    <section class="detail-section">
+
+      <div class="section-header">
+        <div>
+          <h2>👥 สมาชิกในทริป</h2>
+          <p>คนที่ร่วมเดินทางและหารค่าใช้จ่ายในทริปนี้</p>
+        </div>
+
+        <button class="section-btn" onclick="showAddMember()">
+          + เพิ่มสมาชิก
+        </button>
+      </div>
+
+      <div id="memberList">
+        <div class="section-empty">
+            <div>👥</div>
+            <h3>ยังไม่มีสมาชิก</h3>
+            <p>เพิ่มเพื่อนที่ร่วมทริปนี้ก่อนเริ่มบันทึกค่าใช้จ่าย</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Expenses -->
+    <section class="detail-section">
+
+      <div class="section-header">
+        <div>
+          <h2>💳 ค่าใช้จ่าย</h2>
+          <p>รายการค่าใช้จ่ายทั้งหมดในทริป</p>
+        </div>
+
+        <button
+          type="button"
+          class="section-btn"
+          onclick="showAddExpense()"
+        >
+          + เพิ่มค่าใช้จ่าย
+      </button>
+      </div>
+
+      <div id="expenseList">
+        <div class="section-empty">
+          <div>🧾</div>
+          <h3>ยังไม่มีค่าใช้จ่าย</h3>
+          <p>เพิ่มรายการแรกของทริปนี้</p>
+      </div>
+    </div>
+
+    </section>
+
+    <!-- Settlement -->
+    <section class="detail-section">
+
+      <div class="section-header">
+        <div>
+          <h2>💰 สรุปยอด</h2>
+          <p>ใครต้องจ่ายให้ใครเท่าไหร่</p>
+        </div>
+      </div>
+
+      <div id="settlementList">
+        <div class="section-empty">
+          <div>✅</div>
+          <h3>ยังไม่มียอดที่ต้องเคลียร์</h3>
+          <p>ยอดสรุปจะแสดงหลังจากมีค่าใช้จ่าย</p>
+        </div>
+      </div>
+
+      <div id="settlementHistorySection" class="settlement-history-section">
+        <h3>ประวัติการชำระ</h3>
+
+        <div id="settlementHistory"></div>
+      </div>
+
+    </section>
+
+  </div>
+
+  </main>
+
+</div>
+
+  <!-- CREATE TRIP MODAL -->
+<div id="createTripModal" class="modal hidden">
+
+  <div class="modal-card">
+
+    <div class="modal-header">
+      <div>
+        <h2>✈️ สร้างทริปใหม่</h2>
+        <p>เริ่มต้นทริปใหม่แล้วเพิ่มเพื่อนภายหลังได้</p>
+      </div>
+
+      <button class="close-btn" onclick="closeCreateTrip()">
+        &times;
+      </button>
+    </div>
+
+    <label>ชื่อทริป</label>
+    <input
+      type="text"
+      id="tripName"
+      placeholder="เช่น Yunnan Trip 2026"
+    >
+
+    <div class="date-row">
+
+      <div>
+        <label>วันที่เริ่มต้น</label>
+        <input type="date" id="tripStartDate">
+      </div>
+
+      <div>
+        <label>วันที่สิ้นสุด</label>
+        <input type="date" id="tripEndDate">
+      </div>
+
+    </div>
+
+    <label>สกุลเงิน</label>
+
+    <select id="tripCurrency">
+      <option value="THB">THB - Thai Baht</option>
+      <option value="CNY">CNY - Chinese Yuan</option>
+      <option value="JPY">JPY - Japanese Yen</option>
+      <option value="KRW">KRW - Korean Won</option>
+      <option value="USD">USD - US Dollar</option>
+    </select>
+
+    <p id="tripMessage"></p>
+
+    <div class="modal-actions">
+
+      <button
+        class="cancel-btn"
+        onclick="closeCreateTrip()"
+      >
+        ยกเลิก
+      </button>
+
+      <button
+        type="button"
+        id="saveTripBtn"
+        class="primary-btn"
+        onclick="createTrip()"
+      >
+        สร้างทริป
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+</div>
+
+  <!-- ADD MEMBER MODAL -->
+<div id="addMemberModal" class="modal hidden">
+
+  <div class="modal-card">
+
+    <div class="modal-header">
+      <div>
+        <h2>👥 เพิ่มสมาชิก</h2>
+        <p>เพิ่มเพื่อนที่ร่วมทริปนี้</p>
+      </div>
+
+      <button class="close-btn" onclick="closeAddMember()">
+        &times;
+      </button>
+    </div>
+
+    <label>ชื่อ</label>
+
+    <input
+      type="text"
+      id="memberName"
+      placeholder="เช่น Minnie"
+    >
+
+    <p id="memberMessage"></p>
+
+    <div class="modal-actions">
+
+      <button
+        class="cancel-btn"
+        onclick="closeAddMember()"
+      >
+        ยกเลิก
+      </button>
+
+      <button
+        type="button"
+        id="saveMemberBtn"
+        class="primary-btn"
+        onclick="addMember()"
+      >
+        เพิ่มสมาชิก
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ADD EXPENSE MODAL -->
+<div id="addExpenseModal" class="modal hidden">
+
+  <div class="modal-card">
+
+    <div class="modal-header">
+      <div>
+        <h2>💳 เพิ่มค่าใช้จ่าย</h2>
+        <p>บันทึกค่าใช้จ่ายและเลือกสมาชิกที่ต้องหาร</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        onclick="closeAddExpense()"
+      >
+        &times;
+      </button>
+    </div>
+
+    <label>รายการ</label>
+    <input
+      type="text"
+      id="expenseTitle"
+      placeholder="เช่น ค่าอาหารเย็น"
+    >
+
+    <label>จำนวนเงิน</label>
+    <input
+      type="number"
+      id="expenseAmount"
+      min="0.01"
+      step="0.01"
+      inputmode="decimal"
+      placeholder="0.00"
+    >
+
+    <label>วันที่</label>
+    <input
+      type="date"
+      id="expenseDate"
+    >
+
+    <label>หมวดหมู่</label>
+    <select id="expenseCategory">
+      <option value="Food">🍜 อาหาร</option>
+      <option value="Transport">🚕 การเดินทาง</option>
+      <option value="Hotel">🏨 ที่พัก</option>
+      <option value="Shopping">🛍️ ช้อปปิ้ง</option>
+      <option value="Activity">🎟️ กิจกรรม</option>
+      <option value="Other">📌 อื่น ๆ</option>
+    </select>
+
+    <label>ใครเป็นคนจ่าย</label>
+    <select id="expensePaidBy"></select>
+
+    <label>หารกับใครบ้าง</label>
+
+    <div id="expenseSplitMembers" class="split-member-list"></div>
+
+    <p id="splitPreview" class="split-preview"></p>
+
+    <label>หมายเหตุ</label>
+    <input
+      type="text"
+      id="expenseNote"
+      placeholder="ไม่บังคับ"
+    >
+
+    <p id="expenseMessage"></p>
+
+    <div class="modal-actions">
+
+      <button
+        type="button"
+        class="cancel-btn"
+        onclick="closeAddExpense()"
+      >
+        ยกเลิก
+      </button>
+
+      <button
+        type="button"
+        id="saveExpenseBtn"
+        class="primary-btn"
+        onclick="addExpense()"
+      >
+        บันทึกค่าใช้จ่าย
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- RENAME MEMBER MODAL -->
+<div id="renameMemberModal" class="modal hidden">
+
+  <div class="modal-card">
+
+    <div class="modal-header">
+
+      <div>
+        <h2>✏️ แก้ไขชื่อสมาชิก</h2>
+        <p>เปลี่ยนชื่อที่ใช้แสดงในทริปนี้</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        onclick="closeRenameMember()"
+      >
+        &times;
+      </button>
+
+    </div>
+
+    <input
+      type="hidden"
+      id="renameMemberId"
+    >
+
+    <label>ชื่อสมาชิก</label>
+
+    <input
+      type="text"
+      id="renameMemberName"
+      placeholder="เช่น Minnie"
+    >
+
+    <p id="renameMemberMessage"></p>
+
+    <div class="modal-actions">
+
+      <button
+        type="button"
+        class="cancel-btn"
+        onclick="closeRenameMember()"
+      >
+        ยกเลิก
+      </button>
+
+      <button
+        type="button"
+        id="saveRenameMemberBtn"
+        class="primary-btn"
+        onclick="saveRenameMember()"
+      >
+        บันทึก
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- EDIT TRIP MODAL -->
+<div id="editTripModal" class="modal hidden">
+
+  <div class="modal-card">
+
+    <div class="modal-header">
+
+      <div>
+        <h2>✏️ แก้ไขทริป</h2>
+        <p>แก้ไขชื่อ วันที่ และสกุลเงินของทริป</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        onclick="closeEditTrip()"
+      >
+        &times;
+      </button>
+
+    </div>
+
+    <label>ชื่อทริป</label>
+
+    <input
+      type="text"
+      id="editTripName"
+      placeholder="เช่น Yunnan Trip 2026"
+    >
+
+    <div class="date-row">
+
+      <div>
+        <label>วันที่เริ่มต้น</label>
+        <input
+          type="date"
+          id="editTripStartDate"
+        >
+      </div>
+
+      <div>
+        <label>วันที่สิ้นสุด</label>
+        <input
+          type="date"
+          id="editTripEndDate"
+        >
+      </div>
+
+    </div>
+
+    <label>สกุลเงิน</label>
+
+    <select id="editTripCurrency">
+      <option value="THB">THB - Thai Baht</option>
+      <option value="CNY">CNY - Chinese Yuan</option>
+      <option value="JPY">JPY - Japanese Yen</option>
+      <option value="KRW">KRW - Korean Won</option>
+      <option value="USD">USD - US Dollar</option>
+    </select>
+
+    <p id="editTripMessage"></p>
+
+    <div class="modal-actions">
+
+      <button
+        type="button"
+        class="cancel-btn"
+        onclick="closeEditTrip()"
+      >
+        ยกเลิก
+      </button>
+
+      <button
+        type="button"
+        id="saveEditTripBtn"
+        class="primary-btn"
+        onclick="saveEditTrip()"
+      >
+        บันทึกการแก้ไข
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- DELETE TRIP MODAL -->
+<div id="deleteTripModal" class="modal hidden">
+
+  <div class="modal-card delete-trip-modal">
+
+    <div class="modal-header">
+
+      <div>
+        <h2>🗑 ลบทริป</h2>
+        <p>การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        onclick="closeDeleteTrip()"
+      >
+        &times;
+      </button>
+
+    </div>
+
+    <div class="danger-box">
+      <strong>⚠️ ข้อมูลทั้งหมดในทริปจะถูกลบ</strong>
+
+      <p>
+        รวมถึงสมาชิก ค่าใช้จ่าย รายการหาร
+        และประวัติการชำระเงิน
+      </p>
+    </div>
+
+    <p class="delete-confirm-text">
+      เพื่อยืนยัน กรุณาพิมพ์ชื่อทริป
+      <strong id="deleteTripExpectedName"></strong>
+    </p>
+
+    <input
+      type="text"
+      id="deleteTripConfirmName"
+      placeholder="พิมพ์ชื่อทริป"
+      oninput="validateDeleteTripName()"
+      autocomplete="off"
+    >
+
+    <p id="deleteTripMessage"></p>
+
+    <div class="modal-actions">
+
+      <button
+        type="button"
+        class="cancel-btn"
+        onclick="closeDeleteTrip()"
+      >
+        ยกเลิก
+      </button>
+
+      <button
+        type="button"
+        id="confirmDeleteTripBtn"
+        class="danger-btn"
+        onclick="deleteTrip()"
+        disabled
+      >
+        🗑 ลบทริปถาวร
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div
+  id="toast"
+  class="toast"
+  role="status"
+  aria-live="polite"
+>
+  <span id="toastIcon" class="toast-icon">✓</span>
+
+  <div class="toast-content">
+    <strong id="toastTitle">สำเร็จ</strong>
+    <p id="toastMessage"></p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+
+<!-- EDIT EXPENSE MODAL -->
+<div id="editExpenseModal" class="modal hidden">
+
+  <div class="modal-card">
+
+    <div class="modal-header">
+
+      <div>
+        <h2>✏️ แก้ไขค่าใช้จ่าย</h2>
+        <p>แก้ไขข้อมูลและการหารค่าใช้จ่าย</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        onclick="closeEditExpense()"
+      >
+        &times;
+      </button>
+
+    </div>
+
+    <input type="hidden" id="editExpenseId">
+
+    <label>รายการ</label>
+    <input
+      type="text"
+      id="editExpenseTitle"
+    >
+
+    <label>จำนวนเงิน</label>
+    <input
+      type="number"
+      id="editExpenseAmount"
+      min="0.01"
+      step="0.01"
+      inputmode="decimal"
+    >
+
+    <label>วันที่</label>
+    <input
+      type="date"
+      id="editExpenseDate"
+    >
+
+    <label>หมวดหมู่</label>
+
+    <select id="editExpenseCategory">
+      <option value="Food">🍜 อาหาร</option>
+      <option value="Transport">🚕 การเดินทาง</option>
+      <option value="Hotel">🏨 ที่พัก</option>
+      <option value="Shopping">🛍️ ช้อปปิ้ง</option>
+      <option value="Activity">🎟️ กิจกรรม</option>
+      <option value="Other">📌 อื่น ๆ</option>
+    </select>
+
+    <label>ใครเป็นคนจ่าย</label>
+
+    <select id="editExpensePaidBy"></select>
+
+    <label>หารกับใครบ้าง</label>
+
+    <div
+      id="editExpenseSplitMembers"
+      class="split-member-list"
+    ></div>
+
+    <p
+      id="editSplitPreview"
+      class="split-preview"
+    ></p>
+
+    <label>หมายเหตุ</label>
+
+    <input
+      type="text"
+      id="editExpenseNote"
+      placeholder="ไม่บังคับ"
+    >
+
+    <p id="editExpenseMessage"></p>
+
+    <div class="modal-actions">
+
+      <button
+        type="button"
+        class="cancel-btn"
+        onclick="closeEditExpense()"
+      >
+        ยกเลิก
+      </button>
+
+      <button
+        type="button"
+        id="saveEditExpenseBtn"
+        class="primary-btn"
+        onclick="saveEditExpense()"
+      >
+        บันทึกการแก้ไข
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>
